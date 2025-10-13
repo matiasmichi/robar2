@@ -9,8 +9,8 @@ public class UIManager : MonoBehaviour
 
     public void UpdateObjective(int goal, int current)
     {
-        objectiveText.text = $"Objective: Steal from {goal} people";
-        progressText.text = $"Progress: {current}/{goal}";
+        objectiveText.text = $"Objectivo: Robarle a {goal} personas";
+        progressText.text = $"Progreso: {current}/{goal}";
     }
 
     public void ShowGameOver()

@@ -56,6 +56,7 @@ public class PoliceBehavior : MonoBehaviour
     {
         // You could add investigate behavior later
         isChasing = false;
+        playerTarget = null;
     }
 
     private void StopChasing()
@@ -73,7 +74,8 @@ public class PoliceBehavior : MonoBehaviour
 
     private void OnTriggerEnter2D(Collider2D other)
     {
-        if (other.CompareTag("Player"))
+        //  Only arrest the player if police is actually chasing
+        if (isChasing && other.CompareTag("Player"))
         {
             ArrestPlayer();
         }

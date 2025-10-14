@@ -28,6 +28,8 @@ public class NPCBehavior : MonoBehaviour
     private MeshRenderer visionRenderer;
     private MeshFilter visionFilter;
 
+    private Vector2 lastMoveDirection = Vector2.right;
+
     private void Start()
     {
         if (eyes == null) eyes = transform;
@@ -36,33 +38,37 @@ public class NPCBehavior : MonoBehaviour
 
     private void Update()
     {
-        UpdateVisionCone();
         Patrol();
+        UpdateVisionCone();
     }
 
-    // ============================
-    // === PATROL MOVEMENT ========
-    // ============================
     void Patrol()
     {
         if (waypoints == null || waypoints.Length == 0 || isWaiting) return;
 
         Transform target = waypoints[currentWaypoint];
-        Vector2 dir = (target.position - transform.position).normalized;
+        Vector2 toTarget = target.position - transform.position;
+        float dist = toTarget.magnitude;
+        if (dist < 0.001f) return;
 
-        // Rotate to face direction
-        if (dir.sqrMagnitude > 0.001f)
-        {
-            float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
-            transform.rotation = Quaternion.Euler(0, 0, angle);
-        }
+        Vector2 dir = toTarget.normalized;
 
+        // === Move NPC ===
         transform.position += (Vector3)(dir * moveSpeed * Time.deltaTime);
 
-        if (Vector2.Distance(transform.position, target.position) < 0.1f)
+        // === Flip sprite horizontally only, do not rotate NPC ===
+        SpriteRenderer sr = GetComponent<SpriteRenderer>();
+        if (sr != null)
         {
-            StartCoroutine(WaitBeforeNextWaypoint());
+            sr.flipX = dir.x < 0f;
         }
+
+        // Store last movement direction for vision cone
+        if (dir.sqrMagnitude > 0.001f)
+            lastMoveDirection = dir;
+
+        if (dist < 0.1f)
+            StartCoroutine(WaitBeforeNextWaypoint());
     }
 
     IEnumerator WaitBeforeNextWaypoint()
@@ -73,9 +79,6 @@ public class NPCBehavior : MonoBehaviour
         isWaiting = false;
     }
 
-    // ============================
-    // === STEALING / ALERTING ====
-    // ============================
     public void OnAttemptSteal(PlayerController player)
     {
         if (!canBeStolen) return;
@@ -91,7 +94,7 @@ public class NPCBehavior : MonoBehaviour
 
         if (success)
         {
-            Debug.Log($" Stolen successfully from {name}");
+            Debug.Log($"Stolen successfully from {name}");
             isStolenFrom = true;
             canBeStolen = false;
             LevelManager.Instance.OnNPCStolen(this);
@@ -99,7 +102,7 @@ public class NPCBehavior : MonoBehaviour
         }
         else
         {
-            Debug.Log($" Failed stealing {name} — NPC spotted you!");
+            Debug.Log($"Failed stealing {name} — NPC spotted you!");
             OnSpotted(player);
         }
     }
@@ -116,9 +119,6 @@ public class NPCBehavior : MonoBehaviour
             LevelManager.Instance.AlertPolice(transform.position, player);
     }
 
-    // ============================
-    // === VISION CONE ============
-    // ============================
     private void SetupVisionCone()
     {
         GameObject coneObj = new GameObject("VisionCone");
@@ -129,13 +129,10 @@ public class NPCBehavior : MonoBehaviour
         visionFilter = coneObj.AddComponent<MeshFilter>();
         visionRenderer = coneObj.AddComponent<MeshRenderer>();
 
-        // Material (solid gray)
         visionRenderer.material = new Material(Shader.Find("Sprites/Default"))
         {
             color = new Color(0.45f, 0.45f, 0.45f, 0.9f)
         };
-
-        // Ensure it's drawn above ground
         visionRenderer.material.renderQueue = 3001;
 
         visionConeMesh = new Mesh();
@@ -171,15 +168,10 @@ public class NPCBehavior : MonoBehaviour
         visionConeMesh.triangles = triangles;
         visionConeMesh.RecalculateNormals();
 
-        // Rotate cone to face same direction as NPC
+        // === Rotate cone to match lastMoveDirection (works in all directions) ===
+        float angleDeg = Mathf.Atan2(lastMoveDirection.y, lastMoveDirection.x) * Mathf.Rad2Deg;
+        visionFilter.transform.localRotation = Quaternion.Euler(0f, 0f, angleDeg);
         visionFilter.transform.localPosition = Vector3.zero;
-        visionFilter.transform.localRotation = Quaternion.identity;
-    }
-
-    private void LateUpdate()
-    {
-        // Make sure the cone always faces NPC's current rotation
-        visionFilter.transform.rotation = transform.rotation;
     }
 
     private void OnDrawGizmosSelected()
@@ -188,7 +180,6 @@ public class NPCBehavior : MonoBehaviour
         Gizmos.color = Color.red;
         Gizmos.DrawWireSphere(eyes.position, viewDistance);
 
-        // Draw facing direction
         Gizmos.color = Color.yellow;
         Vector3 rightDir = transform.right * viewDistance;
         Gizmos.DrawLine(transform.position, transform.position + rightDir);

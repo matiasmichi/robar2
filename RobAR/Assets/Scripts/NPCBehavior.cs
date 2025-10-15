@@ -24,6 +24,13 @@ public class NPCBehavior : MonoBehaviour
     [Header("Money Settings")]
     public int lootAmount;
 
+    [Header("Failed Steal Settings")]
+    public float failedStealSpeedMultiplier = 3f;
+    public float failedStealDuration = 5f;
+
+    [Header("Floating Text")]
+    public GameObject floatingTextPrefab;
+
     private int currentWaypoint = 0;
     private bool isWaiting = false;
     private bool isStolenFrom = false;
@@ -33,16 +40,16 @@ public class NPCBehavior : MonoBehaviour
     private MeshFilter visionFilter;
 
     private Vector2 lastMoveDirection = Vector2.right;
-
-    [Header("Floating Text")]
-    public GameObject floatingTextPrefab;
+    private float normalMoveSpeed;
 
     private void Start()
     {
         if (eyes == null) eyes = transform;
         SetupVisionCone();
 
-        // Assign random loot (1000, 1500, 2000)
+        normalMoveSpeed = moveSpeed;
+
+        // Assign random loot
         int[] possibleLoots = { 1000, 1500, 2000 };
         lootAmount = possibleLoots[Random.Range(0, possibleLoots.Length)];
     }
@@ -68,9 +75,7 @@ public class NPCBehavior : MonoBehaviour
 
         SpriteRenderer sr = GetComponent<SpriteRenderer>();
         if (sr != null)
-        {
             sr.flipX = dir.x < 0f;
-        }
 
         if (dir.sqrMagnitude > 0.001f)
             lastMoveDirection = dir;
@@ -124,6 +129,10 @@ public class NPCBehavior : MonoBehaviour
             Debug.Log($"Failed stealing {name} — NPC spotted you!");
             OnSpotted(player);
 
+            // Failed steal speed boost
+            StartCoroutine(FailedStealSpeedBoost());
+
+            // Red floating text
             if (floatingTextPrefab != null)
             {
                 Vector3 spawnPos = transform.position + new Vector3(0f, 1.0f, -0.1f);
@@ -133,6 +142,13 @@ public class NPCBehavior : MonoBehaviour
                     ft.SetText("¡Te vieron!", Color.red);
             }
         }
+    }
+
+    private IEnumerator FailedStealSpeedBoost()
+    {
+        moveSpeed = normalMoveSpeed * failedStealSpeedMultiplier;
+        yield return new WaitForSeconds(failedStealDuration);
+        moveSpeed = normalMoveSpeed;
     }
 
     void ResetStealable()
@@ -159,7 +175,6 @@ public class NPCBehavior : MonoBehaviour
         visionConeMesh = new Mesh();
         visionFilter.mesh = visionConeMesh;
 
-        // Invisible but logic still works
         visionRenderer.enabled = false;
     }
 

@@ -5,20 +5,45 @@ public class PoliceBehavior : MonoBehaviour
     [Header("Movement Settings")]
     public float chaseSpeed = 4f;
     public float arrestDistance = 0.5f;
-    public float loseSightDistance = 8f;   // distance after which police start losing you
-    public float loseTime = 3f;            // seconds police must not see you to give up
+    public float loseSightDistance = 8f;
+    public float loseTime = 3f;
+
+    [Header("Awareness")]
+    public float copAlertRadius = 4f;
+    public float copAlertLineOfSightCheckHeight = 0.5f;
+    public float activeChaseRange = 6f;
+
+    [Header("Return Settings")]
+    public float returnSpeed = 2f;
+    public float offscreenTeleportDelay = 3f;
 
     private Transform playerTarget;
     private bool isChasing = false;
     private float loseTimer = 0f;
 
-    private void Update()
+    private Vector3 originalPosition;
+    private float offscreenTimer = 0f;
+    private Camera mainCam;
+
+    void Start()
     {
-        // Stop all police movement if the game is over
+        originalPosition = transform.position;
+        mainCam = Camera.main;
+    }
+
+    void Update()
+    {
         if (LevelManager.Instance != null && LevelManager.Instance.IsGameOver())
             return;
 
-        if (!isChasing || playerTarget == null) return;
+        if (!isChasing)
+        {
+            DetectNearbyChasingCops();
+            HandleReturnToPosition();
+            return;
+        }
+
+        if (playerTarget == null) return;
 
         float distance = Vector3.Distance(transform.position, playerTarget.position);
 
@@ -42,9 +67,40 @@ public class PoliceBehavior : MonoBehaviour
             loseTimer = 0f;
         }
 
-        // Move toward player
-        Vector3 direction = (playerTarget.position - transform.position).normalized;
-        transform.position += direction * chaseSpeed * Time.deltaTime;
+        Vector3 dir = (playerTarget.position - transform.position).normalized;
+        transform.position += dir * chaseSpeed * Time.deltaTime;
+    }
+
+    private void HandleReturnToPosition()
+    {
+        // Only try to return if not already at start
+        float distToOrigin = Vector3.Distance(transform.position, originalPosition);
+        if (distToOrigin < 0.1f) return;
+
+        // Check if visible by camera
+        if (mainCam == null) mainCam = Camera.main;
+        Vector3 viewportPos = mainCam.WorldToViewportPoint(transform.position);
+        bool isOnScreen = viewportPos.x >= 0 && viewportPos.x <= 1 &&
+                          viewportPos.y >= 0 && viewportPos.y <= 1 &&
+                          viewportPos.z > 0;
+
+        if (!isOnScreen)
+        {
+            // Start a timer for teleport (avoids instant pop)
+            offscreenTimer += Time.deltaTime;
+            if (offscreenTimer >= offscreenTeleportDelay)
+            {
+                transform.position = originalPosition;
+                offscreenTimer = 0f;
+            }
+        }
+        else
+        {
+            offscreenTimer = 0f;
+            // Walk slowly back to origin
+            Vector3 dir = (originalPosition - transform.position).normalized;
+            transform.position += dir * returnSpeed * Time.deltaTime;
+        }
     }
 
     public void ChasePlayer(Transform player)
@@ -53,19 +109,11 @@ public class PoliceBehavior : MonoBehaviour
             return;
 
         playerTarget = player;
+        if (isChasing) return;
+
         isChasing = true;
         loseTimer = 0f;
-        Debug.Log($"{name} is now chasing the player!");
-    }
-
-    public void AlertToPosition(Vector2 pos)
-    {
-        if (LevelManager.Instance != null && LevelManager.Instance.IsGameOver())
-            return;
-
-        // Could add investigate movement here later
-        isChasing = false;
-        playerTarget = null;
+        Debug.Log($"{name} started chasing!");
     }
 
     private void StopChasing()
@@ -78,8 +126,6 @@ public class PoliceBehavior : MonoBehaviour
     private void ArrestPlayer()
     {
         Debug.Log($"{name} arrested the player!");
-
-        // Trigger LevelManager's Game Over instead of reloading scene
         if (LevelManager.Instance != null)
             LevelManager.Instance.OnPlayerArrested();
     }
@@ -91,4 +137,47 @@ public class PoliceBehavior : MonoBehaviour
             ArrestPlayer();
         }
     }
+
+    private void DetectNearbyChasingCops()
+    {
+        if (LevelManager.Instance == null || LevelManager.Instance.policeUnits == null)
+            return;
+
+        foreach (var otherCop in LevelManager.Instance.policeUnits)
+        {
+            if (otherCop == null || otherCop == this) continue;
+            if (!otherCop.IsChasing()) continue;
+
+            Transform player = otherCop.GetPlayerTarget();
+            if (player == null) continue;
+
+            float otherCopPlayerDist = Vector3.Distance(otherCop.transform.position, player.position);
+            if (otherCopPlayerDist > activeChaseRange) continue;
+
+            float dist = Vector3.Distance(transform.position, otherCop.transform.position);
+            if (dist > copAlertRadius) continue;
+
+            if (!HasLineOfSightTo(otherCop.transform)) continue;
+
+            ChasePlayer(player);
+            break;
+        }
+    }
+
+    private bool HasLineOfSightTo(Transform target)
+    {
+        Vector2 origin = transform.position + Vector3.up * copAlertLineOfSightCheckHeight;
+        Vector2 targetPos = target.position + Vector3.up * copAlertLineOfSightCheckHeight;
+        Vector2 dir = targetPos - origin;
+        float dist = dir.magnitude;
+
+        RaycastHit2D hit = Physics2D.Raycast(origin, dir.normalized, dist);
+        if (hit.collider == null)
+            return true;
+
+        return hit.collider.transform == target || hit.collider.transform == transform;
+    }
+
+    public bool IsChasing() => isChasing;
+    public Transform GetPlayerTarget() => playerTarget;
 }

@@ -14,6 +14,8 @@ public class LevelManager : MonoBehaviour
     public PoliceBehavior[] policeUnits;
     public UIManager ui;
 
+    public float policeAlertRadius = 10f; // radius within which police can hear alerts
+
     private void Awake()
     {
         Instance = this;
@@ -21,6 +23,23 @@ public class LevelManager : MonoBehaviour
 
     private void Start()
     {
+        // Set different goals per scene
+        string sceneName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+
+        switch (sceneName)
+        {
+            case "Scene 1":
+                moneyGoal = 10000;
+                break;
+            case "Scene 2":
+                moneyGoal = 20000;
+                break;
+            default:
+                moneyGoal = 10000; // fallback
+                break;
+        }
+
+        currentMoney = 0;
         ui.UpdateMoneyObjective(moneyGoal, currentMoney);
     }
 
@@ -53,7 +72,11 @@ public class LevelManager : MonoBehaviour
                 continue;
             }
 
-            cop.ChasePlayer(player.transform);
+            float distanceToPlayer = Vector2.Distance(cop.transform.position, player.transform.position);
+            if (distanceToPlayer <= policeAlertRadius)
+            {
+                cop.ChasePlayer(player.transform);
+            }
         }
     }
 

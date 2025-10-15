@@ -8,6 +8,7 @@ public class UIManager : MonoBehaviour
 {
     public TextMeshProUGUI objectiveText;
     public TextMeshProUGUI progressText;
+    public TextMeshProUGUI levelCompleteText;
     public GameObject gameOverPanel;
     public Button retryButton;
     public ScreenFader screenFader;
@@ -30,6 +31,7 @@ public class UIManager : MonoBehaviour
     {
         Time.timeScale = 0f;
         StartCoroutine(AdvanceToNextLevel());
+        levelCompleteText.gameObject.SetActive(true);
 
     }
 

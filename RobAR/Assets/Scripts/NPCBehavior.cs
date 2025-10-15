@@ -21,12 +21,9 @@ public class NPCBehavior : MonoBehaviour
     public float moveSpeed = 2f;
     public float waitTime = 1f;
 
-    [Header("Money Settings")]
-    public int lootAmount;
-
     [Header("Failed Steal Settings")]
     public float failedStealSpeedMultiplier = 5f;
-    public float failedStealWaitTimeMultiplier = 0.5f; // NEW, reduces wait time when alerted
+    public float failedStealWaitTimeMultiplier = 0.5f; // reduces wait time when alerted
     public float failedStealDuration = 5f;
 
     [Header("Floating Text")]
@@ -51,10 +48,6 @@ public class NPCBehavior : MonoBehaviour
 
         normalMoveSpeed = moveSpeed;
         normalWaitTime = waitTime;
-
-        // Assign random loot
-        int[] possibleLoots = { 1000, 1500, 2000 };
-        lootAmount = possibleLoots[Random.Range(0, possibleLoots.Length)];
     }
 
     private void Update()
@@ -98,32 +91,27 @@ public class NPCBehavior : MonoBehaviour
     {
         if (!canBeStolen) return;
 
-        // Direction from NPC to player (2D)
+        // Choose loot randomly from 3 fixed options
+        int[] possibleLoots = { 1000, 1500, 2000 };
+        int lootAmount = possibleLoots[Random.Range(0, possibleLoots.Length)];
+
+        // Direction from NPC to player
         Vector2 toPlayer = (player.transform.position - transform.position);
         Vector2 toPlayerDir = toPlayer.normalized;
 
-        // Use lastMoveDirection because that's the vector you use to rotate the vision cone
         Vector2 facing = lastMoveDirection.normalized;
-        if (facing.sqrMagnitude < 0.0001f)
-        {
-            // fallback in case lastMoveDirection is zero
-            facing = Vector2.right;
-        }
+        if (facing.sqrMagnitude < 0.0001f) facing = Vector2.right;
 
-        // Angle between the NPC's facing and the vector to player
         float angle = Vector2.Angle(facing, toPlayerDir);
-
-        // Consider "behind" when angle is >= 90 degrees (player is in the rear half)
         bool isBehind = angle >= 90f;
 
-        // --- Success chance calculation ---
         float baseSuccess = isBehind ? 0.85f : 0.4f;
         float alertnessPenalty = isBehind ? alertness * 0.1f : alertness * 0.35f;
         float finalSuccess = Mathf.Clamp(baseSuccess - alertnessPenalty, 0.05f, 0.99f);
 
         bool success = Random.value < finalSuccess;
 
-        Debug.Log($"{name} | Angle: {angle:F1}° | Facing: {facing} | IsBehind: {isBehind} | Chance: {(finalSuccess * 100f):F1}% | Result: {(success ? "SUCCESS" : "FAIL")}");
+        Debug.Log($"{name} | Angle: {angle:F1}° | IsBehind: {isBehind} | Chance: {(finalSuccess * 100f):F1}% | Result: {(success ? "SUCCESS" : "FAIL")}");
 
         if (success)
         {
@@ -134,38 +122,29 @@ public class NPCBehavior : MonoBehaviour
             LevelManager.Instance.OnNPCStolen(this, lootAmount);
             Invoke(nameof(ResetStealable), stealCooldown);
 
-            // Floating green text
             if (floatingTextPrefab != null)
             {
                 Vector3 spawnPos = transform.position + new Vector3(0f, 1.0f, -0.1f);
                 GameObject popup = Instantiate(floatingTextPrefab, spawnPos, Quaternion.identity);
                 FloatingText ft = popup.GetComponent<FloatingText>();
-                if (ft != null)
-                    ft.SetText($"+${lootAmount}", Color.green);
+                if (ft != null) ft.SetText($"+${lootAmount}", Color.green);
             }
         }
         else
         {
             Debug.Log($"Failed stealing {name} — NPC spotted you!");
             OnSpotted(player);
-
-            // Failed steal speed + reduced wait time boost
             StartCoroutine(FailedStealBoost());
 
-            // Floating red text
             if (floatingTextPrefab != null)
             {
                 Vector3 spawnPos = transform.position + new Vector3(0f, 1.0f, -0.1f);
                 GameObject popup = Instantiate(floatingTextPrefab, spawnPos, Quaternion.identity);
                 FloatingText ft = popup.GetComponent<FloatingText>();
-                if (ft != null)
-                    ft.SetText("¡Te vieron!", Color.red);
+                if (ft != null) ft.SetText("¡Te vieron!", Color.red);
             }
         }
     }
-
-
-
 
     private IEnumerator FailedStealBoost()
     {
@@ -187,6 +166,7 @@ public class NPCBehavior : MonoBehaviour
         if (Random.value < callPoliceChance)
             LevelManager.Instance.AlertPolice(transform.position, player);
     }
+
 
     private void SetupVisionCone()
     {

@@ -12,9 +12,9 @@ public class UIManager : MonoBehaviour
     public GameObject gameOverPanel;
     public Button retryButton;
     public ScreenFader screenFader;
+    public IntroTipManager introTipManager;
 
-
-    // === New version uses money-based progress with commas ===
+    // === Update objectives with money-based progress ===
     public void UpdateMoneyObjective(int goal, int current)
     {
         objectiveText.text = $"Objetivo: Robar ${goal.ToString("N0")}";
@@ -30,25 +30,32 @@ public class UIManager : MonoBehaviour
     public void ShowLevelComplete()
     {
         Time.timeScale = 0f;
-        StartCoroutine(AdvanceToNextLevel());
         levelCompleteText.gameObject.SetActive(true);
-
+        StartCoroutine(AdvanceToNextLevel());
     }
 
     private IEnumerator AdvanceToNextLevel()
     {
         yield return new WaitForSecondsRealtime(1f);
-        Time.timeScale = 1f;
-        if (screenFader != null)
+
+        // Use IntroTipManager for the tip/fade
+        if (introTipManager != null)
         {
-            screenFader.FadeToScene("Scene 2");
+            Time.timeScale = 1f; // ensure time is normal for scene transition
+            introTipManager.ShowTipAndLoadScene(
+                "Pasaste al nivel 2, ahora podes usar la G cuando estes en un aprieto para lanzar una granada de humo!",
+                "Scene 2"
+            );
         }
         else
         {
-            UnityEngine.SceneManagement.SceneManager.LoadScene("Scene 2");
+            // fallback in case IntroTipManager is missing
+            if (screenFader != null)
+                screenFader.FadeToScene("Scene 2");
+            else
+                SceneManager.LoadScene("Scene 2");
         }
     }
-
 
     public void OnRetryClicked()
     {

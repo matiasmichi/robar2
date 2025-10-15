@@ -166,6 +166,12 @@ MonoBehaviour:
   arrestDistance: 0.5
   loseSightDistance: 8
   loseTime: 3
+  copAlertRadius: 4
+  copAlertLineOfSightCheckHeight: 0.5
+  activeChaseRange: 6
+  noticeFailedStealRadius: 10
+  returnSpeed: 2
+  offscreenTeleportDelay: 3
 --- !u!61 &-4518116515720636506
 BoxCollider2D:
   m_ObjectHideFlags: 0

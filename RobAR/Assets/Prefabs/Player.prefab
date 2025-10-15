@@ -166,6 +166,12 @@ MonoBehaviour:
   interactRadius: 1.5
   interactKey: 101
   stealCooldown: 0.8
+  smokeKey: 103
+  smokeCooldown: 60
+  smokeRadius: 6
+  smokeDuration: 5
+  smokePrefab: {fileID: 147849577477184766, guid: 39648122bd89b9148a82d0d25cf8b0f7, type: 3}
+  smokeCooldownUI: {fileID: 0}
 --- !u!1 &3426049018491293155
 GameObject:
   m_ObjectHideFlags: 0

@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections;
 
 public class PoliceBehavior : MonoBehaviour
 {
@@ -9,9 +10,12 @@ public class PoliceBehavior : MonoBehaviour
     public float loseTime = 3f;
 
     [Header("Awareness")]
-    public float copAlertRadius = 4f;
+    public float copAlertRadius = 4f; // alert from other cops chasing player
     public float copAlertLineOfSightCheckHeight = 0.5f;
     public float activeChaseRange = 6f;
+
+    [Header("Failed Steal Alert")]
+    public float noticeFailedStealRadius = 10f; // radius to notice failed steals
 
     [Header("Return Settings")]
     public float returnSpeed = 2f;
@@ -24,6 +28,8 @@ public class PoliceBehavior : MonoBehaviour
     private Vector3 originalPosition;
     private float offscreenTimer = 0f;
     private Camera mainCam;
+
+    private bool stunnedBySmoke = false; // for smoke grenade
 
     void Start()
     {
@@ -73,11 +79,9 @@ public class PoliceBehavior : MonoBehaviour
 
     private void HandleReturnToPosition()
     {
-        // Only try to return if not already at start
         float distToOrigin = Vector3.Distance(transform.position, originalPosition);
         if (distToOrigin < 0.1f) return;
 
-        // Check if visible by camera
         if (mainCam == null) mainCam = Camera.main;
         Vector3 viewportPos = mainCam.WorldToViewportPoint(transform.position);
         bool isOnScreen = viewportPos.x >= 0 && viewportPos.x <= 1 &&
@@ -86,7 +90,6 @@ public class PoliceBehavior : MonoBehaviour
 
         if (!isOnScreen)
         {
-            // Start a timer for teleport (avoids instant pop)
             offscreenTimer += Time.deltaTime;
             if (offscreenTimer >= offscreenTeleportDelay)
             {
@@ -97,7 +100,6 @@ public class PoliceBehavior : MonoBehaviour
         else
         {
             offscreenTimer = 0f;
-            // Walk slowly back to origin
             Vector3 dir = (originalPosition - transform.position).normalized;
             transform.position += dir * returnSpeed * Time.deltaTime;
         }
@@ -105,7 +107,7 @@ public class PoliceBehavior : MonoBehaviour
 
     public void ChasePlayer(Transform player)
     {
-        if (LevelManager.Instance != null && LevelManager.Instance.IsGameOver())
+        if (LevelManager.Instance != null && LevelManager.Instance.IsGameOver() || stunnedBySmoke)
             return;
 
         playerTarget = player;
@@ -180,4 +182,34 @@ public class PoliceBehavior : MonoBehaviour
 
     public bool IsChasing() => isChasing;
     public Transform GetPlayerTarget() => playerTarget;
+
+    // NEW: stop chasing temporarily for smoke
+    public void StopChasingForDuration(float duration)
+    {
+        if (stunnedBySmoke) return;
+        StartCoroutine(SmokeStun(duration));
+    }
+
+    private IEnumerator SmokeStun(float duration)
+    {
+        stunnedBySmoke = true;
+        bool wasChasing = isChasing;
+        isChasing = false;
+        playerTarget = null;
+
+        yield return new WaitForSeconds(duration);
+
+        if (wasChasing) isChasing = true;
+        stunnedBySmoke = false;
+    }
+
+    // NEW: check if this cop should be alerted by a failed steal
+    public void CheckFailedStealAlert(Vector3 failedStealPosition, PlayerController player)
+    {
+        float dist = Vector3.Distance(transform.position, failedStealPosition);
+        if (dist <= noticeFailedStealRadius)
+        {
+            ChasePlayer(player.transform);
+        }
+    }
 }

@@ -7,6 +7,7 @@ public class Menu : MonoBehaviour
 {
     public GameObject MenuPrincipal;
     public GameObject MenuOpciones;
+    public IntroTipManager introTipManager;
 
 
     public void OpenOpcionesPanel()
@@ -27,7 +28,7 @@ public class Menu : MonoBehaviour
 
     public void PlayGame()
     {
-        SceneManager.LoadScene("Scene 1");
+        introTipManager.ShowTipAndLoadScene("Recomendación: Intenta robar desde atras para mayores chances de éxito", "Scene 1");
     }
 
     public void QuitGame()

@@ -14,7 +14,6 @@ public class LevelManager : MonoBehaviour
     public PoliceBehavior[] policeUnits;
     public UIManager ui;
 
-    public float policeAlertRadius = 10f; // radius within which police can hear alerts
 
     private void Awake()
     {
@@ -58,25 +57,12 @@ public class LevelManager : MonoBehaviour
             ui.ShowLevelComplete();
         }
     }
-
-    public void AlertPolice(Vector2 pos, PlayerController player)
+    public void AlertPolice(Vector3 failedStealPosition, PlayerController player)
     {
-        if (isGameOver) return;
-        Debug.Log("Police alerted!");
-
         foreach (var cop in policeUnits)
         {
-            if (cop == null)
-            {
-                Debug.LogWarning("A police unit is missing in LevelManager!");
-                continue;
-            }
-
-            float distanceToPlayer = Vector2.Distance(cop.transform.position, player.transform.position);
-            if (distanceToPlayer <= policeAlertRadius)
-            {
-                cop.ChasePlayer(player.transform);
-            }
+            if (cop == null) continue;
+            cop.CheckFailedStealAlert(failedStealPosition, player);
         }
     }
 

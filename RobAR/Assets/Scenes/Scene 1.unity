@@ -352,6 +352,7 @@ MonoBehaviour:
   - {fileID: 581523121}
   - {fileID: 273121905}
   ui: {fileID: 1946541731}
+  policeAlertRadius: 10
 --- !u!1 &198994278
 GameObject:
   m_ObjectHideFlags: 0
@@ -2754,7 +2755,7 @@ SpriteRenderer:
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
-  m_Sprite: {fileID: 21300000, guid: b27d35b12352093459716bb4dd97ae42, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 2ea4f79aaa882d14ea4b81f90d37b9fa, type: 3}
   m_Color: {r: 0.3679245, g: 0.3679245, b: 0.3679245, a: 1}
   m_FlipX: 0
   m_FlipY: 0

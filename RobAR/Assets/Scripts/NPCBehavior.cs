@@ -25,7 +25,8 @@ public class NPCBehavior : MonoBehaviour
     public int lootAmount;
 
     [Header("Failed Steal Settings")]
-    public float failedStealSpeedMultiplier = 3f;
+    public float failedStealSpeedMultiplier = 5f;
+    public float failedStealWaitTimeMultiplier = 0.5f; // NEW, reduces wait time when alerted
     public float failedStealDuration = 5f;
 
     [Header("Floating Text")]
@@ -41,6 +42,7 @@ public class NPCBehavior : MonoBehaviour
 
     private Vector2 lastMoveDirection = Vector2.right;
     private float normalMoveSpeed;
+    private float normalWaitTime;
 
     private void Start()
     {
@@ -48,6 +50,7 @@ public class NPCBehavior : MonoBehaviour
         SetupVisionCone();
 
         normalMoveSpeed = moveSpeed;
+        normalWaitTime = waitTime;
 
         // Assign random loot
         int[] possibleLoots = { 1000, 1500, 2000 };
@@ -70,7 +73,6 @@ public class NPCBehavior : MonoBehaviour
         if (dist < 0.001f) return;
 
         Vector2 dir = toTarget.normalized;
-
         transform.position += (Vector3)(dir * moveSpeed * Time.deltaTime);
 
         SpriteRenderer sr = GetComponent<SpriteRenderer>();
@@ -96,14 +98,32 @@ public class NPCBehavior : MonoBehaviour
     {
         if (!canBeStolen) return;
 
-        Vector2 toPlayer = (player.transform.position - transform.position).normalized;
-        float dot = Vector2.Dot(transform.right, toPlayer);
-        bool isBehind = dot < -0.2f;
+        // Direction from NPC to player (2D)
+        Vector2 toPlayer = (player.transform.position - transform.position);
+        Vector2 toPlayerDir = toPlayer.normalized;
 
-        float baseSuccess = isBehind ? 0.9f : 0.45f;
-        float finalSuccess = Mathf.Clamp(baseSuccess - alertness * 0.35f, 0.05f, 0.95f);
+        // Use lastMoveDirection because that's the vector you use to rotate the vision cone
+        Vector2 facing = lastMoveDirection.normalized;
+        if (facing.sqrMagnitude < 0.0001f)
+        {
+            // fallback in case lastMoveDirection is zero
+            facing = Vector2.right;
+        }
+
+        // Angle between the NPC's facing and the vector to player
+        float angle = Vector2.Angle(facing, toPlayerDir);
+
+        // Consider "behind" when angle is >= 90 degrees (player is in the rear half)
+        bool isBehind = angle >= 90f;
+
+        // --- Success chance calculation ---
+        float baseSuccess = isBehind ? 0.85f : 0.4f;
+        float alertnessPenalty = isBehind ? alertness * 0.1f : alertness * 0.35f;
+        float finalSuccess = Mathf.Clamp(baseSuccess - alertnessPenalty, 0.05f, 0.99f);
 
         bool success = Random.value < finalSuccess;
+
+        Debug.Log($"{name} | Angle: {angle:F1}° | Facing: {facing} | IsBehind: {isBehind} | Chance: {(finalSuccess * 100f):F1}% | Result: {(success ? "SUCCESS" : "FAIL")}");
 
         if (success)
         {
@@ -114,7 +134,7 @@ public class NPCBehavior : MonoBehaviour
             LevelManager.Instance.OnNPCStolen(this, lootAmount);
             Invoke(nameof(ResetStealable), stealCooldown);
 
-            // Spawn floating text above NPC
+            // Floating green text
             if (floatingTextPrefab != null)
             {
                 Vector3 spawnPos = transform.position + new Vector3(0f, 1.0f, -0.1f);
@@ -129,10 +149,10 @@ public class NPCBehavior : MonoBehaviour
             Debug.Log($"Failed stealing {name} — NPC spotted you!");
             OnSpotted(player);
 
-            // Failed steal speed boost
-            StartCoroutine(FailedStealSpeedBoost());
+            // Failed steal speed + reduced wait time boost
+            StartCoroutine(FailedStealBoost());
 
-            // Red floating text
+            // Floating red text
             if (floatingTextPrefab != null)
             {
                 Vector3 spawnPos = transform.position + new Vector3(0f, 1.0f, -0.1f);
@@ -144,11 +164,16 @@ public class NPCBehavior : MonoBehaviour
         }
     }
 
-    private IEnumerator FailedStealSpeedBoost()
+
+
+
+    private IEnumerator FailedStealBoost()
     {
         moveSpeed = normalMoveSpeed * failedStealSpeedMultiplier;
+        waitTime = normalWaitTime * failedStealWaitTimeMultiplier;
         yield return new WaitForSeconds(failedStealDuration);
         moveSpeed = normalMoveSpeed;
+        waitTime = normalWaitTime;
     }
 
     void ResetStealable()
@@ -175,7 +200,7 @@ public class NPCBehavior : MonoBehaviour
         visionConeMesh = new Mesh();
         visionFilter.mesh = visionConeMesh;
 
-        visionRenderer.enabled = false;
+        visionRenderer.enabled = false; // Set to true to visualize the cone
     }
 
     private void UpdateVisionCone()

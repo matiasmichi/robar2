@@ -32,7 +32,7 @@ public class LevelManager : MonoBehaviour
                 moneyGoal = 10000;
                 break;
             case "Scene 2":
-                moneyGoal = 20000;
+                moneyGoal = 15000;
                 break;
             default:
                 moneyGoal = 10000; // fallback

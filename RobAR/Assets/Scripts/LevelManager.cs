@@ -6,8 +6,8 @@ public class LevelManager : MonoBehaviour
     public static LevelManager Instance { get; private set; }
 
     [Header("Objective")]
-    public int stealGoal = 10;
-    private int currentSteals = 0;
+    public int moneyGoal = 10000;   // target amount to win
+    private int currentMoney = 0;
     private bool isGameOver = false;
 
     [Header("References")]
@@ -21,17 +21,21 @@ public class LevelManager : MonoBehaviour
 
     private void Start()
     {
-        ui.UpdateObjective(stealGoal, currentSteals);
+        ui.UpdateMoneyObjective(moneyGoal, currentMoney);
     }
 
-    public void OnNPCStolen(NPCBehavior npc)
+    public void OnNPCStolen(NPCBehavior npc, int amount)
     {
         if (isGameOver) return;
-        currentSteals++;
-        ui.UpdateObjective(stealGoal, currentSteals);
 
-        if (currentSteals >= stealGoal)
+        currentMoney += amount;
+        ui.UpdateMoneyObjective(moneyGoal, currentMoney);
+
+        Debug.Log($"Stolen ${amount}. Total: ${currentMoney}");
+
+        if (currentMoney >= moneyGoal)
         {
+            isGameOver = true;
             ui.ShowLevelComplete();
         }
     }
@@ -49,15 +53,24 @@ public class LevelManager : MonoBehaviour
                 continue;
             }
 
-            // Always chase for testing
             cop.ChasePlayer(player.transform);
         }
     }
 
-
     public void OnPlayerArrested()
     {
+        if (isGameOver) return;
+
+        isGameOver = true; // stop gameplay
         Debug.Log("Player Arrested!");
-        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+
+        // Show the Game Over UI instead of reloading scene
+        if (ui != null)
+            ui.ShowGameOver();
     }
+    public bool IsGameOver()
+    {
+        return isGameOver;
+    }
+
 }

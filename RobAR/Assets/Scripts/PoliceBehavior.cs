@@ -1,13 +1,12 @@
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 public class PoliceBehavior : MonoBehaviour
 {
     [Header("Movement Settings")]
     public float chaseSpeed = 4f;
     public float arrestDistance = 0.5f;
-    public float loseSightDistance = 8f;     // distance after which police start losing you
-    public float loseTime = 3f;              // seconds police must not see you to give up
+    public float loseSightDistance = 8f;   // distance after which police start losing you
+    public float loseTime = 3f;            // seconds police must not see you to give up
 
     private Transform playerTarget;
     private bool isChasing = false;
@@ -15,6 +14,10 @@ public class PoliceBehavior : MonoBehaviour
 
     private void Update()
     {
+        // Stop all police movement if the game is over
+        if (LevelManager.Instance != null && LevelManager.Instance.IsGameOver())
+            return;
+
         if (!isChasing || playerTarget == null) return;
 
         float distance = Vector3.Distance(transform.position, playerTarget.position);
@@ -46,35 +49,43 @@ public class PoliceBehavior : MonoBehaviour
 
     public void ChasePlayer(Transform player)
     {
+        if (LevelManager.Instance != null && LevelManager.Instance.IsGameOver())
+            return;
+
         playerTarget = player;
         isChasing = true;
         loseTimer = 0f;
-        Debug.Log("Police now chasing player!");
+        Debug.Log($"{name} is now chasing the player!");
     }
 
     public void AlertToPosition(Vector2 pos)
     {
-        // You could add investigate behavior later
+        if (LevelManager.Instance != null && LevelManager.Instance.IsGameOver())
+            return;
+
+        // Could add investigate movement here later
         isChasing = false;
         playerTarget = null;
     }
 
     private void StopChasing()
     {
-        Debug.Log("Police lost sight of player.");
+        Debug.Log($"{name} lost sight of the player.");
         isChasing = false;
         playerTarget = null;
     }
 
     private void ArrestPlayer()
     {
-        Debug.Log("Player arrested!");
-        SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+        Debug.Log($"{name} arrested the player!");
+
+        // Trigger LevelManager's Game Over instead of reloading scene
+        if (LevelManager.Instance != null)
+            LevelManager.Instance.OnPlayerArrested();
     }
 
     private void OnTriggerEnter2D(Collider2D other)
     {
-        //  Only arrest the player if police is actually chasing
         if (isChasing && other.CompareTag("Player"))
         {
             ArrestPlayer();

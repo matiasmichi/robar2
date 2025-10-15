@@ -1,5 +1,6 @@
 using UnityEngine;
 using System.Collections;
+using TMPro;
 
 [RequireComponent(typeof(Collider2D))]
 public class NPCBehavior : MonoBehaviour
@@ -20,6 +21,9 @@ public class NPCBehavior : MonoBehaviour
     public float moveSpeed = 2f;
     public float waitTime = 1f;
 
+    [Header("Money Settings")]
+    public int lootAmount;
+
     private int currentWaypoint = 0;
     private bool isWaiting = false;
     private bool isStolenFrom = false;
@@ -30,10 +34,17 @@ public class NPCBehavior : MonoBehaviour
 
     private Vector2 lastMoveDirection = Vector2.right;
 
+    [Header("Floating Text")]
+    public GameObject floatingTextPrefab;
+
     private void Start()
     {
         if (eyes == null) eyes = transform;
         SetupVisionCone();
+
+        // Assign random loot (1000, 1500, 2000)
+        int[] possibleLoots = { 1000, 1500, 2000 };
+        lootAmount = possibleLoots[Random.Range(0, possibleLoots.Length)];
     }
 
     private void Update()
@@ -53,17 +64,14 @@ public class NPCBehavior : MonoBehaviour
 
         Vector2 dir = toTarget.normalized;
 
-        // === Move NPC ===
         transform.position += (Vector3)(dir * moveSpeed * Time.deltaTime);
 
-        // === Flip sprite horizontally only, do not rotate NPC ===
         SpriteRenderer sr = GetComponent<SpriteRenderer>();
         if (sr != null)
         {
             sr.flipX = dir.x < 0f;
         }
 
-        // Store last movement direction for vision cone
         if (dir.sqrMagnitude > 0.001f)
             lastMoveDirection = dir;
 
@@ -94,16 +102,36 @@ public class NPCBehavior : MonoBehaviour
 
         if (success)
         {
-            Debug.Log($"Stolen successfully from {name}");
+            Debug.Log($"Stolen ${lootAmount} from {name}");
             isStolenFrom = true;
             canBeStolen = false;
-            LevelManager.Instance.OnNPCStolen(this);
+
+            LevelManager.Instance.OnNPCStolen(this, lootAmount);
             Invoke(nameof(ResetStealable), stealCooldown);
+
+            // Spawn floating text above NPC
+            if (floatingTextPrefab != null)
+            {
+                Vector3 spawnPos = transform.position + new Vector3(0f, 1.0f, -0.1f);
+                GameObject popup = Instantiate(floatingTextPrefab, spawnPos, Quaternion.identity);
+                FloatingText ft = popup.GetComponent<FloatingText>();
+                if (ft != null)
+                    ft.SetText($"+${lootAmount}", Color.green);
+            }
         }
         else
         {
             Debug.Log($"Failed stealing {name} — NPC spotted you!");
             OnSpotted(player);
+
+            if (floatingTextPrefab != null)
+            {
+                Vector3 spawnPos = transform.position + new Vector3(0f, 1.0f, -0.1f);
+                GameObject popup = Instantiate(floatingTextPrefab, spawnPos, Quaternion.identity);
+                FloatingText ft = popup.GetComponent<FloatingText>();
+                if (ft != null)
+                    ft.SetText("¡Te vieron!", Color.red);
+            }
         }
     }
 
@@ -128,15 +156,11 @@ public class NPCBehavior : MonoBehaviour
 
         visionFilter = coneObj.AddComponent<MeshFilter>();
         visionRenderer = coneObj.AddComponent<MeshRenderer>();
-
-        visionRenderer.material = new Material(Shader.Find("Sprites/Default"))
-        {
-            color = new Color(0.45f, 0.45f, 0.45f, 0.9f)
-        };
-        visionRenderer.material.renderQueue = 3001;
-
         visionConeMesh = new Mesh();
         visionFilter.mesh = visionConeMesh;
+
+        // Invisible but logic still works
+        visionRenderer.enabled = false;
     }
 
     private void UpdateVisionCone()
@@ -168,7 +192,6 @@ public class NPCBehavior : MonoBehaviour
         visionConeMesh.triangles = triangles;
         visionConeMesh.RecalculateNormals();
 
-        // === Rotate cone to match lastMoveDirection (works in all directions) ===
         float angleDeg = Mathf.Atan2(lastMoveDirection.y, lastMoveDirection.x) * Mathf.Rad2Deg;
         visionFilter.transform.localRotation = Quaternion.Euler(0f, 0f, angleDeg);
         visionFilter.transform.localPosition = Vector3.zero;
@@ -179,9 +202,5 @@ public class NPCBehavior : MonoBehaviour
         if (eyes == null) eyes = transform;
         Gizmos.color = Color.red;
         Gizmos.DrawWireSphere(eyes.position, viewDistance);
-
-        Gizmos.color = Color.yellow;
-        Vector3 rightDir = transform.right * viewDistance;
-        Gizmos.DrawLine(transform.position, transform.position + rightDir);
     }
 }

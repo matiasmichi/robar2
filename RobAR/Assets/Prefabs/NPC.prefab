@@ -154,6 +154,9 @@ MonoBehaviour:
   waypoints: []
   moveSpeed: 2
   waitTime: 1
+  lootAmount: 0
+  floatingTextPrefab: {fileID: 3083570363655606195, guid: fb085f36a1008ad4ea40e313a4794af5, type: 3}
+  floatingTextCanvas: {fileID: 0}
 --- !u!50 &-2055990691468088040
 Rigidbody2D:
   serializedVersion: 4

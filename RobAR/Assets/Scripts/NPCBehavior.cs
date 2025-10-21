@@ -29,6 +29,10 @@ public class NPCBehavior : MonoBehaviour
     [Header("Floating Text")]
     public GameObject floatingTextPrefab;
 
+    [Header("Visual References")] // ADDED
+    public Transform spriteTransform; // Assign NPCVisual child here
+    public Animator spriteAnimator;   // Assign Animator on NPCVisual
+
     private int currentWaypoint = 0;
     private bool isWaiting = false;
     private bool isStolenFrom = false;
@@ -48,12 +52,20 @@ public class NPCBehavior : MonoBehaviour
 
         normalMoveSpeed = moveSpeed;
         normalWaitTime = waitTime;
+
+        // Auto-get visual references if not assigned
+        if (spriteTransform != null && spriteAnimator == null)
+            spriteAnimator = spriteTransform.GetComponent<Animator>();
     }
 
     private void Update()
     {
+        if (LevelManager.Instance != null && LevelManager.Instance.IsGameOver())
+            return;
+
         Patrol();
         UpdateVisionCone();
+        UpdateAnimation(); // ADDED
     }
 
     void Patrol()
@@ -68,12 +80,12 @@ public class NPCBehavior : MonoBehaviour
         Vector2 dir = toTarget.normalized;
         transform.position += (Vector3)(dir * moveSpeed * Time.deltaTime);
 
-        SpriteRenderer sr = GetComponent<SpriteRenderer>();
-        if (sr != null)
-            sr.flipX = dir.x < 0f;
-
+        // Update sprite rotation instead of flip
         if (dir.sqrMagnitude > 0.001f)
+        {
             lastMoveDirection = dir;
+            RotateSprite(dir); // ADDED
+        }
 
         if (dist < 0.1f)
             StartCoroutine(WaitBeforeNextWaypoint());
@@ -85,6 +97,26 @@ public class NPCBehavior : MonoBehaviour
         yield return new WaitForSeconds(waitTime);
         currentWaypoint = (currentWaypoint + 1) % waypoints.Length;
         isWaiting = false;
+    }
+
+    // ADDED: Animation update method
+    private void UpdateAnimation()
+    {
+        if (spriteAnimator != null)
+        {
+            bool isMoving = !isWaiting && waypoints != null && waypoints.Length > 0;
+            spriteAnimator.SetBool("isRunning", isMoving);
+        }
+    }
+
+    // ADDED: Sprite rotation method
+    private void RotateSprite(Vector2 dir)
+    {
+        if (spriteTransform != null)
+        {
+            float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg - 90f;
+            spriteTransform.rotation = Quaternion.Euler(0f, 0f, angle);
+        }
     }
 
     public void OnAttemptSteal(PlayerController player)
@@ -167,7 +199,6 @@ public class NPCBehavior : MonoBehaviour
             LevelManager.Instance.AlertPolice(transform.position, player);
     }
 
-
     private void SetupVisionCone()
     {
         GameObject coneObj = new GameObject("VisionCone");
@@ -180,7 +211,17 @@ public class NPCBehavior : MonoBehaviour
         visionConeMesh = new Mesh();
         visionFilter.mesh = visionConeMesh;
 
-        visionRenderer.enabled = false; // Set to true to visualize the cone
+        // MAKE VISION CONE VISIBLE
+        visionRenderer.enabled = true; // Changed to true to see the cone
+
+        // Add a material to make it visible (will use default material if none assigned)
+        if (visionRenderer.material == null)
+        {
+            // Create a simple semi-transparent red material
+            Material coneMaterial = new Material(Shader.Find("Sprites/Default"));
+            coneMaterial.color = new Color(1f, 0f, 0f, 0.3f); // Semi-transparent red
+            visionRenderer.material = coneMaterial;
+        }
     }
 
     private void UpdateVisionCone()

@@ -36,12 +36,14 @@ public class UIManager : MonoBehaviour
 
     private IEnumerator AdvanceToNextLevel()
     {
-        yield return new WaitForSecondsRealtime(1f);
+        yield return new WaitForSecondsRealtime(2f); // Wait 2 seconds while paused
+
+        // Now resume time and handle scene transition
+        Time.timeScale = 1f;
 
         // Use IntroTipManager for the tip/fade
         if (introTipManager != null)
         {
-            Time.timeScale = 1f; // ensure time is normal for scene transition
             introTipManager.ShowTipAndLoadScene(
                 "Pasaste al nivel 2, ahora podes usar la G cuando estes en un aprieto para lanzar una granada de humo!",
                 "Scene 2"

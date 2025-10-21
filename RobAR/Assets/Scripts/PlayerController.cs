@@ -45,6 +45,9 @@ public class PlayerController : MonoBehaviour
 
     void Update()
     {
+        if (LevelManager.Instance != null && LevelManager.Instance.IsGameOver())
+            return;
+
         moveInput.x = Input.GetAxisRaw("Horizontal");
         moveInput.y = Input.GetAxisRaw("Vertical");
 

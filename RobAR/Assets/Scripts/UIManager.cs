@@ -17,7 +17,6 @@ public class UIManager : MonoBehaviour
     // === Update objectives with money-based progress ===
     public void UpdateMoneyObjective(int goal, int current)
     {
-        objectiveText.text = $"Objetivo: Robar ${goal.ToString("N0")}";
         progressText.text = $"Progreso: ${current.ToString("N0")} / ${goal.ToString("N0")}";
     }
 

@@ -21,6 +21,7 @@ public class PlayerController : MonoBehaviour
     public float smokeRadius = 5f;
     public float smokeDuration = 3f;
     public GameObject smokePrefab;
+    public Image smokeCooldownUI;
 
     [Header("Animation & Sprite")]
     public Animator animator;
@@ -49,6 +50,18 @@ public class PlayerController : MonoBehaviour
             inventoryPanel.SetActive(false); // make sure it starts hidden
     }
 
+    void Start()
+    {
+        // Give one smoke grenade automatically when entering Scene 2
+        if (SceneManager.GetActiveScene().name == "Scene 2")
+        {
+            if (inventoryUI != null)
+            {
+                inventoryUI.AddSmokeGrenade(); // adds 1 grenade
+            }
+        }
+    }
+
     void Update()
     {
         if (LevelManager.Instance != null && LevelManager.Instance.IsGameOver())
@@ -56,6 +69,11 @@ public class PlayerController : MonoBehaviour
 
         // --- Inventory toggle ---
         if (Input.GetKeyDown(KeyCode.I))
+        {
+            ToggleInventory();
+        }
+
+        if (isInventoryOpen && Input.GetKeyDown(KeyCode.Escape))
         {
             ToggleInventory();
         }
@@ -78,18 +96,27 @@ public class PlayerController : MonoBehaviour
         if (canSteal && Input.GetKeyDown(interactKey))
             TrySteal();
 
-        // --- Add grenade for testing ---
+        // Smoke grenade usage (only if you have one)
+        if (SceneManager.GetActiveScene().name == "Scene 2" && Input.GetKeyDown(smokeKey))
+        {
+            if (inventoryUI != null && inventoryUI.UseSmokeGrenade())
+            {
+                StartCoroutine(UseSmokeGrenade());
+            }
+            else
+            {
+                Debug.Log(" No smoke grenades left!");
+            }
+        }
+
+        // --- Test key for adding grenades (commented out) ---
+        
         if (Input.GetKeyDown(KeyCode.H))
         {
             if (inventoryUI != null && smokeIcon != null)
-                inventoryUI.AddSmokeGrenade();
+                inventoryUI.AddItem(smokeIcon, "Granada de humo");
         }
-
-        // --- Use grenade ---
-        if (SceneManager.GetActiveScene().name == "Scene 2" && Input.GetKeyDown(smokeKey))
-        {
-            TryUseSmokeGrenade();
-        }
+        
     }
 
     void FixedUpdate()
@@ -125,23 +152,18 @@ public class PlayerController : MonoBehaviour
 
     void ResetSteal() => canSteal = true;
 
-    private void TryUseSmokeGrenade()
+    private void OnDrawGizmosSelected()
     {
-        if (inventoryUI == null)
-            return;
+        Gizmos.color = Color.yellow;
+        Gizmos.DrawWireSphere(transform.position, interactRadius);
+    }
 
-        // Try to consume one grenade from inventory
-        if (!inventoryUI.UseSmokeGrenade())
-        {
-            Debug.Log("No grenades available!");
-            return;
-        }
-
-        // Use grenade logic
+    private IEnumerator UseSmokeGrenade()
+    {
         if (smokePrefab != null)
         {
             GameObject smoke = Instantiate(smokePrefab, transform.position, Quaternion.identity);
-            Debug.Log("Granada de humo instanciada: " + smoke.name);
+            smoke.transform.position = new Vector3(transform.position.x, transform.position.y, 0f);
             Destroy(smoke, smokeDuration);
         }
 
@@ -152,12 +174,8 @@ public class PlayerController : MonoBehaviour
             if (police != null && police.IsChasing())
                 police.StopChasingForDuration(smokeDuration);
         }
-    }
 
-    private void OnDrawGizmosSelected()
-    {
-        Gizmos.color = Color.yellow;
-        Gizmos.DrawWireSphere(transform.position, interactRadius);
+        yield return null;
     }
 
     // --- Inventory toggle function ---

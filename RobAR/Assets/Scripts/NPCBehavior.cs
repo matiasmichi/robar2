@@ -16,6 +16,9 @@ public class NPCBehavior : MonoBehaviour
     [Range(0f, 1f)] public float callPoliceChance = 0.5f;
     [Range(0f, 1f)] public float alertness = 0.5f;
 
+    [Header("Alert Settings")]
+    public float alertRadius = 5f; // Radius to alert nearby NPCs
+
     [Header("Patrol Settings")]
     public Transform[] waypoints;
     public float moveSpeed = 2f;
@@ -29,7 +32,7 @@ public class NPCBehavior : MonoBehaviour
     [Header("Floating Text")]
     public GameObject floatingTextPrefab;
 
-    [Header("Visual References")] // ADDED
+    [Header("Visual References")]
     public Transform spriteTransform; // Assign NPCVisual child here
     public Animator spriteAnimator;   // Assign Animator on NPCVisual
 
@@ -53,7 +56,6 @@ public class NPCBehavior : MonoBehaviour
         normalMoveSpeed = moveSpeed;
         normalWaitTime = waitTime;
 
-        // Auto-get visual references if not assigned
         if (spriteTransform != null && spriteAnimator == null)
             spriteAnimator = spriteTransform.GetComponent<Animator>();
     }
@@ -65,7 +67,7 @@ public class NPCBehavior : MonoBehaviour
 
         Patrol();
         UpdateVisionCone();
-        UpdateAnimation(); // ADDED
+        UpdateAnimation();
     }
 
     void Patrol()
@@ -80,11 +82,10 @@ public class NPCBehavior : MonoBehaviour
         Vector2 dir = toTarget.normalized;
         transform.position += (Vector3)(dir * moveSpeed * Time.deltaTime);
 
-        // Update sprite rotation instead of flip
         if (dir.sqrMagnitude > 0.001f)
         {
             lastMoveDirection = dir;
-            RotateSprite(dir); // ADDED
+            RotateSprite(dir);
         }
 
         if (dist < 0.1f)
@@ -99,7 +100,6 @@ public class NPCBehavior : MonoBehaviour
         isWaiting = false;
     }
 
-    // ADDED: Animation update method
     private void UpdateAnimation()
     {
         if (spriteAnimator != null)
@@ -109,7 +109,6 @@ public class NPCBehavior : MonoBehaviour
         }
     }
 
-    // ADDED: Sprite rotation method
     private void RotateSprite(Vector2 dir)
     {
         if (spriteTransform != null)
@@ -123,11 +122,9 @@ public class NPCBehavior : MonoBehaviour
     {
         if (!canBeStolen) return;
 
-        // Choose loot randomly from 3 fixed options
         int[] possibleLoots = { 1000, 1500, 2000 };
         int lootAmount = possibleLoots[Random.Range(0, possibleLoots.Length)];
 
-        // Direction from NPC to player
         Vector2 toPlayer = (player.transform.position - transform.position);
         Vector2 toPlayerDir = toPlayer.normalized;
 
@@ -152,8 +149,6 @@ public class NPCBehavior : MonoBehaviour
             canBeStolen = false;
 
             LevelManager.Instance.OnNPCStolen(this, lootAmount);
-
-            // Start a 5-second cooldown before NPC can be robbed again
             StartCoroutine(StealCooldownRoutine());
 
             if (floatingTextPrefab != null)
@@ -164,12 +159,13 @@ public class NPCBehavior : MonoBehaviour
                 if (ft != null) ft.SetText($"+${lootAmount}", Color.green);
             }
         }
-
         else
         {
             Debug.Log($"Failed stealing {name} — NPC spotted you!");
             OnSpotted(player);
             StartCoroutine(FailedStealBoost());
+
+            AlertNearbyNPCs(); // NEW: alert other NPCs
 
             if (floatingTextPrefab != null)
             {
@@ -202,6 +198,29 @@ public class NPCBehavior : MonoBehaviour
             LevelManager.Instance.AlertPolice(transform.position, player);
     }
 
+    private void AlertNearbyNPCs()
+    {
+        NPCBehavior[] allNPCs = FindObjectsOfType<NPCBehavior>();
+        foreach (var npc in allNPCs)
+        {
+            if (npc == this) continue;
+
+            float dist = Vector2.Distance(npc.transform.position, transform.position);
+            if (dist <= alertRadius)
+            {
+                npc.StartCoroutine(npc.FailedStealBoost());
+
+                if (npc.floatingTextPrefab != null)
+                {
+                    Vector3 spawnPos = npc.transform.position + new Vector3(0f, 1.0f, -0.1f);
+                    GameObject popup = Instantiate(npc.floatingTextPrefab, spawnPos, Quaternion.identity);
+                    FloatingText ft = popup.GetComponent<FloatingText>();
+                    if (ft != null) ft.SetText("¡Alerta!", Color.yellow);
+                }
+            }
+        }
+    }
+
     private void SetupVisionCone()
     {
         GameObject coneObj = new GameObject("VisionCone");
@@ -214,15 +233,12 @@ public class NPCBehavior : MonoBehaviour
         visionConeMesh = new Mesh();
         visionFilter.mesh = visionConeMesh;
 
-        // MAKE VISION CONE VISIBLE
-        visionRenderer.enabled = true; // Changed to true to see the cone
+        visionRenderer.enabled = true;
 
-        // Add a material to make it visible (will use default material if none assigned)
         if (visionRenderer.material == null)
         {
-            // Create a simple semi-transparent red material
             Material coneMaterial = new Material(Shader.Find("Sprites/Default"));
-            coneMaterial.color = new Color(1f, 0f, 0f, 0.3f); // Semi-transparent red
+            coneMaterial.color = new Color(1f, 0f, 0f, 0.3f);
             visionRenderer.material = coneMaterial;
         }
     }
@@ -270,10 +286,9 @@ public class NPCBehavior : MonoBehaviour
 
     private IEnumerator StealCooldownRoutine()
     {
-        // Optional: show debug message
         Debug.Log($"{name} is now on cooldown and cannot be robbed.");
 
-        float cooldown = 3f; // <-- the duration you wanted
+        float cooldown = 3f;
         yield return new WaitForSeconds(cooldown);
 
         canBeStolen = true;
@@ -281,5 +296,4 @@ public class NPCBehavior : MonoBehaviour
 
         Debug.Log($"{name} is stealable again.");
     }
-
 }

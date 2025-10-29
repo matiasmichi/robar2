@@ -141,6 +141,7 @@ public class PlayerController : MonoBehaviour
         if (smokePrefab != null)
         {
             GameObject smoke = Instantiate(smokePrefab, transform.position, Quaternion.identity);
+            Debug.Log("Granada de humo instanciada: " + smoke.name);
             Destroy(smoke, smokeDuration);
         }
 

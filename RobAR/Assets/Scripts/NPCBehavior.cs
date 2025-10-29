@@ -152,7 +152,9 @@ public class NPCBehavior : MonoBehaviour
             canBeStolen = false;
 
             LevelManager.Instance.OnNPCStolen(this, lootAmount);
-            Invoke(nameof(ResetStealable), stealCooldown);
+
+            // Start a 5-second cooldown before NPC can be robbed again
+            StartCoroutine(StealCooldownRoutine());
 
             if (floatingTextPrefab != null)
             {
@@ -162,6 +164,7 @@ public class NPCBehavior : MonoBehaviour
                 if (ft != null) ft.SetText($"+${lootAmount}", Color.green);
             }
         }
+
         else
         {
             Debug.Log($"Failed stealing {name} — NPC spotted you!");
@@ -264,4 +267,19 @@ public class NPCBehavior : MonoBehaviour
         Gizmos.color = Color.red;
         Gizmos.DrawWireSphere(eyes.position, viewDistance);
     }
+
+    private IEnumerator StealCooldownRoutine()
+    {
+        // Optional: show debug message
+        Debug.Log($"{name} is now on cooldown and cannot be robbed.");
+
+        float cooldown = 3f; // <-- the duration you wanted
+        yield return new WaitForSeconds(cooldown);
+
+        canBeStolen = true;
+        isStolenFrom = false;
+
+        Debug.Log($"{name} is stealable again.");
+    }
+
 }

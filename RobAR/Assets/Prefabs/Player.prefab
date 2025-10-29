@@ -122,6 +122,9 @@ MonoBehaviour:
   smokeCooldownUI: {fileID: 0}
   animator: {fileID: 3438528800411089120}
   spriteTransform: {fileID: 5455387184665306083}
+  inventoryPanel: {fileID: 0}
+  inventoryUI: {fileID: 0}
+  smokeIcon: {fileID: 21300000, guid: 2fdef50b0525cd940a40fa877b34e1ec, type: 3}
 --- !u!58 &6363287905008117765
 CircleCollider2D:
   m_ObjectHideFlags: 0

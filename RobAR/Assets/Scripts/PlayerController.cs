@@ -18,16 +18,19 @@ public class PlayerController : MonoBehaviour
 
     [Header("Smoke Grenade")]
     public KeyCode smokeKey = KeyCode.G;
-    public float smokeCooldown = 60f;
-    private bool canUseSmoke = true;
     public float smokeRadius = 5f;
     public float smokeDuration = 3f;
     public GameObject smokePrefab;
-    public Image smokeCooldownUI;
 
     [Header("Animation & Sprite")]
     public Animator animator;
     public Transform spriteTransform; // assign the child sprite here
+
+    [Header("Inventory")]
+    public GameObject inventoryPanel;
+    private bool isInventoryOpen = false;
+    public InventoryUI inventoryUI;
+    public Sprite smokeIcon;
 
     private void Awake()
     {
@@ -41,11 +44,24 @@ public class PlayerController : MonoBehaviour
 
         if (spriteTransform == null)
             spriteTransform = transform; // fallback in case no child assigned
+
+        if (inventoryPanel != null)
+            inventoryPanel.SetActive(false); // make sure it starts hidden
     }
 
     void Update()
     {
         if (LevelManager.Instance != null && LevelManager.Instance.IsGameOver())
+            return;
+
+        // --- Inventory toggle ---
+        if (Input.GetKeyDown(KeyCode.I))
+        {
+            ToggleInventory();
+        }
+
+        // Don't move or do actions while inventory is open
+        if (isInventoryOpen)
             return;
 
         moveInput.x = Input.GetAxisRaw("Horizontal");
@@ -62,14 +78,26 @@ public class PlayerController : MonoBehaviour
         if (canSteal && Input.GetKeyDown(interactKey))
             TrySteal();
 
-        // Smoke grenade
-        if (SceneManager.GetActiveScene().name == "Scene 2" && canUseSmoke && Input.GetKeyDown(smokeKey))
-            StartCoroutine(UseSmokeGrenade());
+        // --- Add grenade for testing ---
+        if (Input.GetKeyDown(KeyCode.H))
+        {
+            if (inventoryUI != null && smokeIcon != null)
+                inventoryUI.AddSmokeGrenade();
+        }
+
+        // --- Use grenade ---
+        if (SceneManager.GetActiveScene().name == "Scene 2" && Input.GetKeyDown(smokeKey))
+        {
+            TryUseSmokeGrenade();
+        }
     }
 
     void FixedUpdate()
     {
-        rb.velocity = moveInput.normalized * moveSpeed;
+        if (!isInventoryOpen)
+            rb.velocity = moveInput.normalized * moveSpeed;
+        else
+            rb.velocity = Vector2.zero;
     }
 
     private void RotateSprite(Vector2 dir)
@@ -97,16 +125,19 @@ public class PlayerController : MonoBehaviour
 
     void ResetSteal() => canSteal = true;
 
-    private void OnDrawGizmosSelected()
+    private void TryUseSmokeGrenade()
     {
-        Gizmos.color = Color.yellow;
-        Gizmos.DrawWireSphere(transform.position, interactRadius);
-    }
+        if (inventoryUI == null)
+            return;
 
-    private IEnumerator UseSmokeGrenade()
-    {
-        canUseSmoke = false;
+        // Try to consume one grenade from inventory
+        if (!inventoryUI.UseSmokeGrenade())
+        {
+            Debug.Log("No grenades available!");
+            return;
+        }
 
+        // Use grenade logic
         if (smokePrefab != null)
         {
             GameObject smoke = Instantiate(smokePrefab, transform.position, Quaternion.identity);
@@ -120,18 +151,21 @@ public class PlayerController : MonoBehaviour
             if (police != null && police.IsChasing())
                 police.StopChasingForDuration(smokeDuration);
         }
+    }
 
-        float timer = 0f;
-        while (timer < smokeCooldown)
-        {
-            timer += Time.deltaTime;
-            if (smokeCooldownUI != null)
-                smokeCooldownUI.fillAmount = timer / smokeCooldown;
-            yield return null;
-        }
+    private void OnDrawGizmosSelected()
+    {
+        Gizmos.color = Color.yellow;
+        Gizmos.DrawWireSphere(transform.position, interactRadius);
+    }
 
-        canUseSmoke = true;
-        if (smokeCooldownUI != null)
-            smokeCooldownUI.fillAmount = 1f;
+    // --- Inventory toggle function ---
+    private void ToggleInventory()
+    {
+        if (inventoryPanel == null) return;
+
+        isInventoryOpen = !isInventoryOpen;
+        inventoryPanel.SetActive(isInventoryOpen);
+        Time.timeScale = isInventoryOpen ? 0f : 1f;
     }
 }

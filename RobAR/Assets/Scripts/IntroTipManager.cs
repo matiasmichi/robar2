@@ -33,6 +33,9 @@ public class IntroTipManager : MonoBehaviour
 
     private IEnumerator TipRoutine(string tip, string sceneName)
     {
+        // Pause gameplay
+        Time.timeScale = 0f;
+
         // Activate panel and text
         fadePanel.gameObject.SetActive(true);
         fadePanel.alpha = 0f;
@@ -51,6 +54,9 @@ public class IntroTipManager : MonoBehaviour
 
         // Wait while tip is visible
         yield return new WaitForSecondsRealtime(tipDisplayTime);
+
+        // Resume time *just before* changing scenes
+        Time.timeScale = 1f;
 
         // Hide tip text (panel stays black)
         tipText.gameObject.SetActive(false);

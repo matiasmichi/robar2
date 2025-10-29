@@ -216,12 +216,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d1c6cfef59e255d40a4b789da26b251c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  chaseSpeed: 3
+  chaseSpeed: 4
   arrestDistance: 0.5
   loseSightDistance: 8
-  loseTime: 3
-  copAlertRadius: 4
-  copAlertLineOfSightCheckHeight: 0.5
+  loseTime: 5
+  copAlertRadius: 3
+  copAlertLineOfSightCheckHeight: 1
   activeChaseRange: 6
   noticeFailedStealRadius: 10
   returnSpeed: 2

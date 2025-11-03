@@ -277,12 +277,6 @@ public class NPCBehavior : MonoBehaviour
         visionFilter.transform.localPosition = Vector3.zero;
     }
 
-    private void OnDrawGizmosSelected()
-    {
-        if (eyes == null) eyes = transform;
-        Gizmos.color = Color.red;
-        Gizmos.DrawWireSphere(eyes.position, viewDistance);
-    }
 
     private IEnumerator StealCooldownRoutine()
     {

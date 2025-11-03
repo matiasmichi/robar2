@@ -109,7 +109,7 @@ public class PlayerController : MonoBehaviour
             }
         }
 
-        // --- Test key for adding grenades (commented out) ---
+        // --- Test key for adding grenades ---
         
         if (Input.GetKeyDown(KeyCode.H))
         {

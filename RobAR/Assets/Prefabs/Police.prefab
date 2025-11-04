@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 1826752779473052678}
   - component: {fileID: 1899206261631806384}
   - component: {fileID: 8982002182272404919}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: PoliceVisual
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -119,7 +119,7 @@ GameObject:
   - component: {fileID: 8671905688839441722}
   - component: {fileID: 7028361041476874038}
   - component: {fileID: -4518116515720636506}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Police
   m_TagString: Police
   m_Icon: {fileID: 0}

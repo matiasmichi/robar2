@@ -3136,10 +3136,6 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7028361041476874038, guid: 871b207e58c0f784a8cab105d47f7f90, type: 3}
-      propertyPath: chaseSpeed
-      value: 4
-      objectReference: {fileID: 0}
-    - target: {fileID: 7028361041476874038, guid: 871b207e58c0f784a8cab105d47f7f90, type: 3}
       propertyPath: avoidanceRadius
       value: 2
       objectReference: {fileID: 0}
@@ -3154,10 +3150,6 @@ PrefabInstance:
     - target: {fileID: 7028361041476874038, guid: 871b207e58c0f784a8cab105d47f7f90, type: 3}
       propertyPath: obstacleCheckDistance
       value: 3
-      objectReference: {fileID: 0}
-    - target: {fileID: 7028361041476874038, guid: 871b207e58c0f784a8cab105d47f7f90, type: 3}
-      propertyPath: noticeFailedStealRadius
-      value: 10
       objectReference: {fileID: 0}
     - target: {fileID: 8600740316079240716, guid: 871b207e58c0f784a8cab105d47f7f90, type: 3}
       propertyPath: m_Name

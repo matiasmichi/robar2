@@ -22,6 +22,9 @@ public class BlackMarketTrigger : MonoBehaviour
 
     void Start()
     {
+        if (interactTextInstance != null)
+            Destroy(interactTextInstance);
+
         buySmokeButton.onClick.AddListener(BuySmokeGrenade);
         closeButton.onClick.AddListener(CloseMarket);
 
@@ -90,6 +93,10 @@ public class BlackMarketTrigger : MonoBehaviour
     {
         if (!other.CompareTag("Player")) return;
 
+        // If already inside and popup exists, do nothing
+        if (playerInside && interactTextInstance != null)
+            return;
+
         playerInside = true;
         player = other.transform;
 
@@ -100,6 +107,7 @@ public class BlackMarketTrigger : MonoBehaviour
         if (ft != null)
             ft.SetText("Press E to Interact", Color.yellow);
     }
+
 
     private void OnTriggerExit2D(Collider2D other)
     {

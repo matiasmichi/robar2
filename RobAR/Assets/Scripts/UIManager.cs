@@ -14,10 +14,26 @@ public class UIManager : MonoBehaviour
     public ScreenFader screenFader;
     public IntroTipManager introTipManager;
 
-    // === Update objectives with money-based progress ===
+    // Dummy internal money cache so legacy scripts still compile
+    private int currentMoneyCache = 0;
+
+    // ===== LEGACY COMPATIBILITY =====
+    public int GetCurrentMoney()
+    {
+        return currentMoneyCache;
+    }
+
+    public void SetCurrentMoney(int value)
+    {
+        currentMoneyCache = value;
+    }
+    // =================================
+
+    // Update objectives with money-based progress
     public void UpdateMoneyObjective(int goal, int current)
     {
-        progressText.text = $"Progreso: ${current.ToString("N0")} / ${goal.ToString("N0")}";
+        currentMoneyCache = current; // keep cache in sync
+        progressText.text = $"Progreso: ${current:N0} / ${goal:N0}";
     }
 
     public void ShowGameOver()
@@ -35,12 +51,10 @@ public class UIManager : MonoBehaviour
 
     private IEnumerator AdvanceToNextLevel()
     {
-        yield return new WaitForSecondsRealtime(2f); // Wait 2 seconds while paused
+        yield return new WaitForSecondsRealtime(2f);
 
-        // Now resume time and handle scene transition
         Time.timeScale = 1f;
 
-        // Use IntroTipManager for the tip/fade
         if (introTipManager != null)
         {
             introTipManager.ShowTipAndLoadScene(
@@ -50,7 +64,6 @@ public class UIManager : MonoBehaviour
         }
         else
         {
-            // fallback in case IntroTipManager is missing
             if (screenFader != null)
                 screenFader.FadeToScene("Scene 2");
             else
@@ -60,7 +73,6 @@ public class UIManager : MonoBehaviour
 
     public void OnRetryClicked()
     {
-        Debug.Log("Retry button clicked");
         Time.timeScale = 1f;
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }

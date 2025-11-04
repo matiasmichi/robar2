@@ -3,6 +3,9 @@ using UnityEngine.UI;
 
 public class BlackMarketTrigger : MonoBehaviour
 {
+    public InventoryUI inventory; // assign manually
+
+
     [Header("Floating Text Prefab")]
     public GameObject floatingTextPrefab;
 
@@ -15,14 +18,10 @@ public class BlackMarketTrigger : MonoBehaviour
     private GameObject interactTextInstance;
     private bool playerInside = false;
     private Transform player;
-    private InventoryUI inventory;
-
-    private bool popupShown = false; // Tracks whether floating text is already spawned
+    public Sprite smokeIcon;
 
     void Start()
     {
-        inventory = FindObjectOfType<InventoryUI>();
-
         buySmokeButton.onClick.AddListener(BuySmokeGrenade);
         closeButton.onClick.AddListener(CloseMarket);
 
@@ -56,24 +55,34 @@ public class BlackMarketTrigger : MonoBehaviour
     private void BuySmokeGrenade()
     {
         var lm = LevelManager.Instance;
-
-        if (lm != null && lm.ui != null)
+        if (lm == null)
         {
-            int currentMoney = lm.ui.GetCurrentMoney();
+            Debug.LogError("LevelManager not found.");
+            return;
+        }
 
-            if (currentMoney >= smokePrice)
+        // Scene load safety check
+        if (inventory == null)
+        {
+            inventory = FindObjectOfType<InventoryUI>();
+            if (inventory == null)
             {
-                currentMoney -= smokePrice;
-                lm.ui.SetCurrentMoney(currentMoney);
-                lm.ui.UpdateMoneyObjective(lm.moneyGoal, currentMoney);
+                Debug.LogError("InventoryUI not found in scene.");
+                return;
+            }
+        }
 
-                inventory.AddSmokeGrenade();
-                Debug.Log("Bought Smoke Grenade.");
-            }
-            else
-            {
-                Debug.Log("Not enough money to buy smoke grenade.");
-            }
+        // Try to spend money first
+        if (lm.TrySpendMoney(smokePrice))
+        {
+            // Same behavior you use when pressing H
+            inventory.AddItem(smokeIcon, "Granada de humo");
+
+            Debug.Log("Smoke grenade purchased.");
+        }
+        else
+        {
+            Debug.Log("Not enough money.");
         }
     }
 
@@ -84,18 +93,12 @@ public class BlackMarketTrigger : MonoBehaviour
         playerInside = true;
         player = other.transform;
 
-        // Ensure only one popup is created
-        if (!popupShown)
-        {
-            Vector3 pos = player.position + new Vector3(0, 1.2f, -0.1f);
-            interactTextInstance = Instantiate(floatingTextPrefab, pos, Quaternion.identity);
+        Vector3 pos = player.position + new Vector3(0, 1.2f, -0.1f);
+        interactTextInstance = Instantiate(floatingTextPrefab, pos, Quaternion.identity);
 
-            FloatingText ft = interactTextInstance.GetComponent<FloatingText>();
-            if (ft != null)
-                ft.SetText("Press E to Interact", Color.yellow);
-
-            popupShown = true;
-        }
+        FloatingText ft = interactTextInstance.GetComponent<FloatingText>();
+        if (ft != null)
+            ft.SetText("Press E to Interact", Color.yellow);
     }
 
     private void OnTriggerExit2D(Collider2D other)
@@ -104,11 +107,9 @@ public class BlackMarketTrigger : MonoBehaviour
 
         playerInside = false;
 
-        // Destroy popup and allow it to spawn again next enter
         if (interactTextInstance != null)
             Destroy(interactTextInstance);
 
-        popupShown = false;
         blackMarketPanel.SetActive(false);
     }
 }

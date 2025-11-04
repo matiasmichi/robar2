@@ -60,6 +60,19 @@ public class LevelManager : MonoBehaviour
             ui.ShowLevelComplete();
         }
     }
+
+    public bool TrySpendMoney(int amount)
+    {
+        if (currentMoney >= amount)
+        {
+            currentMoney -= amount;
+            ui.UpdateMoneyObjective(moneyGoal, currentMoney);
+            return true;
+        }
+
+        return false;
+    }
+
     public void AlertPolice(Vector3 failedStealPosition, PlayerController player)
     {
         foreach (var cop in policeUnits)

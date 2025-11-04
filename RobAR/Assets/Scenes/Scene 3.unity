@@ -2379,11 +2379,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ec6f41f25f75903499b481e063ef306e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  inventory: {fileID: 709297599}
   floatingTextPrefab: {fileID: 3083570363655606195, guid: fb085f36a1008ad4ea40e313a4794af5, type: 3}
   blackMarketPanel: {fileID: 380859656}
   buySmokeButton: {fileID: 1579308320}
   closeButton: {fileID: 461760495}
   smokePrice: 5000
+  smokeIcon: {fileID: 21300000, guid: 2fdef50b0525cd940a40fa877b34e1ec, type: 3}
 --- !u!1 &604943272
 GameObject:
   m_ObjectHideFlags: 0

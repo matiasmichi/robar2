@@ -97,7 +97,7 @@ public class PlayerController : MonoBehaviour
             TrySteal();
 
         // Smoke grenade usage (only if you have one)
-        if (SceneManager.GetActiveScene().name == "Scene 2" && Input.GetKeyDown(smokeKey))
+        if ((SceneManager.GetActiveScene().name == "Scene 2" || SceneManager.GetActiveScene().name == "Scene 3") && Input.GetKeyDown(smokeKey))
         {
             if (inventoryUI != null && inventoryUI.UseSmokeGrenade())
             {
